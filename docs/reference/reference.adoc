@@ -2157,7 +2157,7 @@ include::generated/task-ili2pgvalidate.adoc[]
 [[task-ilivalidator]]
 === IliValidator
 
-[.task-type]#`IliValidator`# validiert eine INTERLIS-Transferdatei ([.code-fragment]#`.xtf`# oder [.code-fragment]#`.itf`#)
+[.task-type]#`IliValidator`# validiert eine oder mehrere INTERLIS-Transferdateien ([.code-fragment]#`.xtf`# oder [.code-fragment]#`.itf`#)
 gegen einen vollständigen lokalen Modellbestand. Der Task verwendet die reale
 Validatorbibliothek und schreibt einen aufrufbezogenen Prüfbericht in den
 Arbeitsbereich.
@@ -2172,13 +2172,17 @@ task('validate', IliValidator) {
 defaults 'validate'
 ----
 
-[.config-key]#`dataFile`# und [.config-key]#`modelDirectory`# sind Pflicht. [.config-key]#`validationConfig`# ist optional
+Gib entweder [.config-key]#`dataFile`# oder eine nicht leere Liste
+[.config-key]#`dataFiles`# an. Der Validator prüft alle Dateien in einem
+gemeinsamen Aufruf. Für voneinander unabhängige Prüfungen mit getrennten
+Berichten verwende einzelne Aufrufe. [.config-key]#`modelDirectory`# ist
+obligatorisch. [.config-key]#`validationConfig`# ist optional
 und bezeichnet eine ausdrücklich unterstützte lokale Validierungskonfiguration.
 Weitere Engineoptionen oder Modellrepository-Fähigkeiten werden nicht
 durchgereicht; unbekannte Felder sind Fehler.
 
 Ein fachlich ungültiger Transfer lässt den Task fehlschlagen. Der Prüfbericht
-bleibt als Diagnoseartefakt zugänglich. Bei Erfolg sind [.dsl-method]#`file`#, [.config-key]#`reportFile`#
+bleibt als Diagnoseartefakt zugänglich. Bei Erfolg sind [.dsl-method]#`file`#, [.config-key]#`files`#, [.config-key]#`reportFile`#
 und [.config-key]#`warnings`# dokumentiert; [.config-key]#`warnings`# zählt die vom Adapter eindeutig
 erfassten Warnungen.
 
@@ -2187,7 +2191,10 @@ erfassten Warnungen.
 |===
 | Feld / Typ | Bedeutung | Nullable
 | [.dsl-method]#`file`# / [.dsl-method]#`path`#
-| Validierte Eingabedatei
+| Einzelne validierte Eingabedatei, sonst null
+| ja
+| [.config-key]#`files`# / [.config-key]#`list`#
+| Validierte Eingabedateien in Eingabereihenfolge
 | nein
 | [.config-key]#`reportFile`# / [.dsl-method]#`path`#
 | Geschuetzter Validierungsbericht

@@ -5,7 +5,12 @@
 | [.dsl-signature]#*dataFile* = path#
 | Vorhandene [.acronym]#INTERLIS#-XTF-Transferdatei +
 Beispiel: [.code-fragment]#`dataFile = file('data.xtf')`#
-| [.required]#ja#
+| [.optional]#nein#
+
+| [.dsl-signature]#*dataFiles* = list#
+| Gemeinsam zu validierende Transferdateien +
+Beispiel: [.code-fragment]#`dataFiles = [file('a.xtf'), file('b.xtf')]`#
+| [.optional]#nein#
 
 | [.dsl-signature]#*modelDirectory* = path#
 | Vollstaendiger lokaler Modellbestand +

@@ -58,6 +58,37 @@ class IliValidatorOperationTest {
     }
 
     @Test
+    void validatesFilesTogetherAndChecksSecondTransfer() throws Exception {
+        Path models = Files.createDirectory(tempDir.resolve("models"));
+        Files.writeString(models.resolve("GretlValidationExample.ili"), model());
+        Path first = Files.writeString(tempDir.resolve("one.xtf"), transfer(true));
+        Path second = Files.writeString(tempDir.resolve("two.xtf"),
+                transfer(true).replace("b1", "b2").replace("p1", "p2"));
+        var builder = new IliValidatorOperation.IliValidatorBuilder();
+        builder.setModelDirectory(models);
+        assertThrows(IllegalArgumentException.class, builder::build);
+        builder.setDataFiles(List.of());
+        assertThrows(IllegalArgumentException.class, builder::build);
+        builder.setDataFiles(List.of(first, second));
+        var request = builder.build();
+        builder.setDataFile(first);
+        assertThrows(IllegalArgumentException.class, builder::build);
+        var handler = new IliValidatorOperation.IliValidatorHandler();
+        var result = handler.execute(request, new TestContext(tempDir.resolve("ok")));
+        assertEquals(List.of(first, second), result.files());
+        org.junit.jupiter.api.Assertions.assertNull(result.file());
+        String report = Files.readString(result.reportFile());
+        assertTrue(report.contains("one.xtf") && report.contains("two.xtf"));
+        Files.writeString(second, transfer(false).replace("b1", "b2").replace("p1", "p2"));
+        var failure = assertThrows(IliValidatorTaskException.class,
+                () -> handler.execute(request, new TestContext(tempDir.resolve("invalid"))));
+        assertTrue(failure.errors() > 0);
+        Files.delete(second);
+        assertThrows(IliValidatorTaskException.class,
+                () -> handler.execute(request, new TestContext(tempDir.resolve("missing"))));
+    }
+
+    @Test
     void missingDataModelAndConfigAreSafeErrors() {
         Path models = tempDir.resolve("models");
         try {

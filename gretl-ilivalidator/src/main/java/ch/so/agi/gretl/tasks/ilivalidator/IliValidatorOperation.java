@@ -37,9 +37,18 @@ public final class IliValidatorOperation {
 
     public static OperationType<IliValidatorRequest, ValidationResult> type() {
         InputField<IliValidatorRequest, Path> dataFile = new InputField<>(
-                "dataFile", "path", "Existing INTERLIS XTF transfer file", true,
+                "dataFile", "path", "Existing INTERLIS XTF transfer file", false,
                 Optional.empty(), List.of(), "dataFile = file('data.xtf')",
                 IliValidatorOperation::path, (builder, value) -> ((IliValidatorBuilder) builder).setDataFile(value));
+        InputField<IliValidatorRequest, List<Path>> dataFiles = new InputField<>(
+                "dataFiles", "list", "Transfer files to validate together", false,
+                Optional.empty(), List.of(), "dataFiles = [file('a.xtf'), file('b.xtf')]",
+                value -> {
+                    if (!(value instanceof List<?> paths)) {
+                        throw new IllegalArgumentException("dataFiles must be a list");
+                    }
+                    return paths.stream().map(IliValidatorOperation::path).toList();
+                }, (builder, value) -> ((IliValidatorBuilder) builder).setDataFiles(value));
         InputField<IliValidatorRequest, Path> modelDirectory = new InputField<>(
                 "modelDirectory", "path", "Complete local model directory", true,
                 Optional.empty(), List.of(), "modelDirectory = file('models')",
@@ -49,7 +58,9 @@ public final class IliValidatorOperation {
                 Optional.empty(), List.of(), "validationConfig = file('validation.toml')",
                 IliValidatorOperation::path, (builder, value) -> ((IliValidatorBuilder) builder).setValidationConfig(value));
         OutputField<ValidationResult, Path> file = Fields.output(
-                "file", "path", "Validated input file", false, ValidationResult::file);
+                "file", "path", "Single validated input file", true, ValidationResult::file);
+        OutputField<ValidationResult, List<Path>> files = Fields.output(
+                "files", "list", "Validated input files", false, ValidationResult::files);
         OutputField<ValidationResult, Path> reportFile = Fields.output(
                 "reportFile", "path", "Protected validation report", false,
                 ValidationResult::reportFile);
@@ -60,8 +71,8 @@ public final class IliValidatorOperation {
                 ID, SYMBOL, "Validate INTERLIS XTF with local models",
                 IliValidatorRequest.class, ValidationResult.class,
                 IliValidatorBuilder::new, IliValidatorHandler::new,
-                List.of(dataFile, modelDirectory, validationConfig),
-                List.of(file, reportFile, warnings),
+                List.of(dataFile, dataFiles, modelDirectory, validationConfig),
+                List.of(file, files, reportFile, warnings),
                 """
                 task('validate', IliValidator) {
                     dataFile = file('data.xtf')
@@ -86,9 +97,14 @@ public final class IliValidatorOperation {
     }
 
     public record IliValidatorRequest(
-            Path dataFile, Path modelDirectory, Path validationConfig) {
+            List<Path> dataFiles, Path modelDirectory, Path validationConfig) {
+        public IliValidatorRequest(Path dataFile, Path modelDirectory, Path validationConfig) {
+            this(List.of(dataFile), modelDirectory, validationConfig);
+        }
+
         public IliValidatorRequest {
-            java.util.Objects.requireNonNull(dataFile, "dataFile");
+            dataFiles = List.copyOf(dataFiles);
+            if (dataFiles.isEmpty()) throw new IllegalArgumentException("dataFiles must not be empty");
             java.util.Objects.requireNonNull(modelDirectory, "modelDirectory");
         }
     }
@@ -96,22 +112,25 @@ public final class IliValidatorOperation {
     public static final class IliValidatorBuilder
             implements ConfigBuilder<IliValidatorRequest> {
         private Path dataFile;
+        private List<Path> dataFiles;
         private Path modelDirectory;
         private Path validationConfig;
 
         public void setDataFile(Path value) { dataFile = value; }
+        public void setDataFiles(List<Path> value) { dataFiles = value; }
         public void setModelDirectory(Path value) { modelDirectory = value; }
         public void setValidationConfig(Path value) { validationConfig = value; }
 
         @Override
         public IliValidatorRequest build() {
-            if (dataFile == null) {
-                throw new IllegalArgumentException("dataFile is missing");
+            if ((dataFile == null) == (dataFiles == null)) {
+                throw new IllegalArgumentException("Specify either dataFile or dataFiles");
             }
             if (modelDirectory == null) {
                 throw new IllegalArgumentException("modelDirectory is missing");
             }
-            return new IliValidatorRequest(dataFile, modelDirectory, validationConfig);
+            return new IliValidatorRequest(dataFiles != null ? dataFiles : List.of(dataFile),
+                    modelDirectory, validationConfig);
         }
     }
 
@@ -126,9 +145,10 @@ public final class IliValidatorOperation {
         public ValidationResult execute(IliValidatorRequest request, OperationContext context)
                 throws Exception {
             context.cancellation().throwIfCancellationRequested();
-            Path data = request.dataFile().toAbsolutePath().normalize();
+            List<Path> data = request.dataFiles().stream()
+                    .map(path -> path.toAbsolutePath().normalize()).toList();
             Path models = request.modelDirectory().toAbsolutePath().normalize();
-            if (!Files.isRegularFile(data)) {
+            if (!data.stream().allMatch(Files::isRegularFile)) {
                 throw new IliValidatorTaskException("DATA_FILE_NOT_FOUND",
                         msg(context, "task.ili.dataNotFound"), "prepare", 0, 0,
                         Optional.empty(), null);
@@ -165,7 +185,7 @@ public final class IliValidatorOperation {
             try {
                 settings.setTransientObject(ch.interlis.iox_j.validator.Validator.CONFIG_CUSTOM_FUNCTIONS,
                         selectedFunctions());
-                valid = Validator.runValidation(data.toString(), settings);
+                valid = Validator.runValidation(data.stream().map(Path::toString).toArray(String[]::new), settings);
                 if (listener.events().stream().anyMatch(event -> event.message().contains("Function")
                         && event.message().contains("is not yet implemented"))) {
                     throw new IllegalArgumentException("Required INTERLIS function has no implementation; see validation report");
@@ -263,13 +283,13 @@ public final class IliValidatorOperation {
         }
 
         private static void writeReport(Path report, ValidationListener listener,
-                                        Path data, Path models, String consoleOutput) throws IOException {
+                                        List<Path> data, Path models, String consoleOutput) throws IOException {
             Files.createDirectories(report.getParent());
             try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(report,
                     StandardCharsets.UTF_8, StandardOpenOption.CREATE,
                     StandardOpenOption.TRUNCATE_EXISTING))) {
                 writer.println("GRETL INTERLIS validation report");
-                writer.println("data=" + data.getFileName());
+                for (Path input : data) writer.println("data=" + input.getFileName());
                 writer.println("models=" + models.getFileName());
                 writer.println("events=" + listener.events().size());
                 for (CapturedEvent event : listener.events()) {
