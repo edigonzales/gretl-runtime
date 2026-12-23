@@ -43,7 +43,7 @@ public final class IoxWkfDatabaseEngine {
 
     public void exportCsv(CsvExportRequest request) throws Exception {
         validateDatabase(request.database());
-        requireNonBlank(request.tableName(), "tableName");
+        Settings settings = csvExportSettings(request);
         requireOutput(request.dataFile(), "dataFile");
 
         Connection connection = null;
@@ -54,7 +54,7 @@ public final class IoxWkfDatabaseEngine {
             if (request.attributes() != null && !request.attributes().isEmpty()) {
                 db2Csv.setAttributes(request.attributes().toArray(String[]::new));
             }
-            db2Csv.exportData(request.dataFile().toFile(), connection, csvExportSettings(request));
+            db2Csv.exportData(request.dataFile().toFile(), connection, settings);
             connection.commit();
         } catch (Exception e) {
             rollback(connection);
@@ -205,10 +205,19 @@ public final class IoxWkfDatabaseEngine {
         return settings;
     }
 
-    private Settings csvExportSettings(CsvExportRequest request) {
+    private Settings csvExportSettings(CsvExportRequest request) throws java.io.IOException {
         Settings settings = commonCsvSettings(request.firstLineIsHeader(), request.valueDelimiter(),
                 request.valueSeparator(), request.schemaName(), request.encoding());
-        settings.setValue(IoxWkfConfig.SETTING_DBTABLE, request.tableName());
+        if (request.sqlFile() == null) {
+            requireNonBlank(request.tableName(), "tableName");
+            settings.setValue(IoxWkfConfig.SETTING_DBTABLE, request.tableName());
+        } else {
+            requireFile(request.sqlFile(), "sqlFile");
+            String query = Files.readString(request.sqlFile()).strip();
+            if (query.endsWith(";")) query = query.substring(0, query.length() - 1).stripTrailing();
+            requireNonBlank(query, "sqlFile content");
+            settings.setValue(IoxWkfConfig.SETTING_DBQUERY, query);
+        }
         return settings;
     }
 
@@ -380,6 +389,7 @@ public final class IoxWkfDatabaseEngine {
             DatabaseSpec database,
             Path dataFile,
             String tableName,
+            Path sqlFile,
             boolean firstLineIsHeader,
             String valueDelimiter,
             String valueSeparator,

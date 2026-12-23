@@ -23,8 +23,10 @@ public final class CsvExportOperation {
         InputField<Request, Path> file = input("dataFile", "path", "CSV output file", true,
                 null, "dataFile = parameter('ziel')", FormatTaskSupport::path,
                 (b, v) -> b.dataFile = v);
-        InputField<Request, String> table = input("tableName", "text", "Source table", true,
+        InputField<Request, String> table = input("tableName", "text", "Source table", false,
                 null, "tableName = 'colors'", FormatTaskSupport::text, (b, v) -> b.tableName = v);
+        InputField<Request, Path> sql = input("sqlFile", "path", "UTF-8 file containing a query", false,
+                null, "sqlFile = file('query.sql')", FormatTaskSupport::path, (b, v) -> b.sqlFile = v);
         InputField<Request, Boolean> header = input("firstLineIsHeader", "boolean",
                 "Write a CSV header", false, true, "firstLineIsHeader = false",
                 FormatTaskSupport::bool, (b, v) -> b.firstLineIsHeader = v);
@@ -47,7 +49,7 @@ public final class CsvExportOperation {
                 "Written CSV file", false, Result::file);
         return new OperationType<>(ID, SYMBOL, "Export CSV through iox-wkf",
                 Request.class, Result.class, Builder::new, Handler::new,
-                List.of(db, file, table, header, delimiter, separator, schema, attributes, encoding),
+                List.of(db, file, table, sql, header, delimiter, separator, schema, attributes, encoding),
                 List.of(result),
                 "parameter('ziel', type: 'path', required: true, description: 'Ausgabedatei')\n\ntask('export', CsvExport) {\n    database = 'db'\n    dataFile = parameter('ziel')\n    tableName = 'colors'\n}\n\ndefaults 'export'\n");
     }
@@ -61,7 +63,7 @@ public final class CsvExportOperation {
                 (builder, value) -> setter.accept((Builder) builder, value));
     }
 
-    public record Request(String database, Path dataFile, String tableName,
+    public record Request(String database, Path dataFile, String tableName, Path sqlFile,
             boolean firstLineIsHeader, String valueDelimiter, String valueSeparator,
             String schemaName, List<String> attributes, String encoding) {
         public Request { attributes = List.copyOf(attributes); }
@@ -72,6 +74,7 @@ public final class CsvExportOperation {
         private String database;
         private Path dataFile;
         private String tableName;
+        private Path sqlFile;
         private boolean firstLineIsHeader = true;
         private String valueDelimiter;
         private String valueSeparator;
@@ -82,8 +85,13 @@ public final class CsvExportOperation {
         @Override public Request build() {
             if (database == null || database.isBlank()) throw new IllegalArgumentException("database is missing");
             if (dataFile == null) throw new IllegalArgumentException("dataFile is missing");
-            if (tableName == null || tableName.isBlank()) throw new IllegalArgumentException("tableName is missing");
-            return new Request(database, dataFile, tableName, firstLineIsHeader,
+            if (sqlFile == null && (tableName == null || tableName.isBlank())) {
+                throw new IllegalArgumentException("CsvExport requires tableName or sqlFile");
+            }
+            if (sqlFile != null && (tableName != null || schemaName != null || !attributes.isEmpty())) {
+                throw new IllegalArgumentException("sqlFile cannot be combined with tableName, schemaName or attributes");
+            }
+            return new Request(database, dataFile, tableName, sqlFile, firstLineIsHeader,
                     valueDelimiter, valueSeparator, schemaName, attributes, encoding);
         }
     }
@@ -93,7 +101,7 @@ public final class CsvExportOperation {
             try {
                 new IoxWkfDatabaseEngine().exportCsv(new IoxWkfDatabaseEngine.CsvExportRequest(
                         FormatTaskSupport.database(context, request.database()),
-                        request.dataFile(), request.tableName(), request.firstLineIsHeader(),
+                        request.dataFile(), request.tableName(), request.sqlFile(), request.firstLineIsHeader(),
                         request.valueDelimiter(), request.valueSeparator(), request.schemaName(),
                         request.attributes(), request.encoding()));
                 return new Result(request.dataFile());

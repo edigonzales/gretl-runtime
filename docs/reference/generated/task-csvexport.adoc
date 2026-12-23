@@ -15,7 +15,12 @@ Beispiel: [.code-fragment]#`dataFile = parameter('ziel')`#
 | [.dsl-signature]#*tableName* = text#
 | Name der Quelltabelle +
 Beispiel: [.code-fragment]#`tableName = 'colors'`#
-| [.required]#ja#
+| [.optional]#nein#
+
+| [.dsl-signature]#*sqlFile* = path#
+| UTF-8-Datei mit einer [.acronym]#SQL#-Abfrage als Alternative zur Quelltabelle +
+Beispiel: [.code-fragment]#`sqlFile = file('query.sql')`#
+| [.optional]#nein#
 
 | [.dsl-signature]#*firstLineIsHeader* = boolean#
 | [.acronym]#CSV#-Headerzeile schreiben +

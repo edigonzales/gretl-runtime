@@ -2,11 +2,39 @@ package ch.so.agi.gretl.tasks.interlis;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import ch.so.agi.gretl.tasks.interlis.formats.CsvExportOperation;
 
 import ch.so.agi.gretl.runtime.runner.OperationRegistry;
 import org.junit.jupiter.api.Test;
 
 class InterlisTaskProviderTest {
+    @Test
+    void csvExportRequiresExactlyOneSource() {
+        var op = CsvExportOperation.type();
+        for (String conflict : java.util.List.of("missing", "tableName", "schemaName", "attributes")) {
+            var builder = op.builderFactory().get();
+            for (var field : op.inputs()) {
+                Object value = switch (field.name()) {
+                    case "database" -> "db";
+                    case "dataFile" -> "out.csv";
+                    case "sqlFile" -> conflict.equals("missing") ? null : "query.sql";
+                    case "attributes" -> conflict.equals("attributes") ? java.util.List.of("id") : null;
+                    default -> field.name().equals(conflict) ? "colors" : null;
+                };
+                if (value != null) assign(field, builder, value);
+            }
+            var error = assertThrows(IllegalArgumentException.class, builder::build);
+            assertTrue(error.getMessage().contains("sqlFile"));
+        }
+    }
+
+    private static <C, V> void assign(ch.so.agi.gretl.runtime.api.InputField<C, V> field,
+            ch.so.agi.gretl.runtime.api.ConfigBuilder<C> builder, Object value) {
+        field.assign().accept(builder, field.convert().apply(value));
+    }
+
     @Test
     void serviceLoaderExposesAllFormatTasks() {
         OperationRegistry registry = OperationRegistry.load(getClass().getClassLoader());

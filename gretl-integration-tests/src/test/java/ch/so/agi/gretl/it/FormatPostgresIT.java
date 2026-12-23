@@ -133,6 +133,43 @@ class FormatPostgresIT {
     }
 
     @Test
+    void exportsCsvFromSqlFile() throws Exception {
+        Files.writeString(root.resolve("query.sql"), """
+                SELECT a.name AS first_color, b.name AS second_color
+                FROM shp_points a CROSS JOIN shp_points2 b
+                WHERE a.name = 'Grün';
+                """);
+        JobRunner.Result result = JobRunner.run(root, """
+                task('export', CsvExport) {
+                    database = 'db'
+                    dataFile = file('query.csv')
+                    sqlFile = file('query.sql')
+                    valueSeparator = ';'
+                }
+                defaults 'export'
+                """, config());
+        assertEquals(0, result.code(), result.err());
+        assertEquals(java.util.List.of("first_color;second_color", "Grün;blau"),
+                Files.readAllLines(root.resolve("query.csv")).stream()
+                        .map(line -> line.replace("\"", "")).toList());
+    }
+
+    @Test
+    void exportsEmptyCsvQuery() throws Exception {
+        Files.writeString(root.resolve("empty.sql"), "SELECT name FROM csv_colors");
+        var result = JobRunner.run(root, """
+                task('export', CsvExport) {
+                    database = 'db'
+                    dataFile = file('empty.csv')
+                    sqlFile = file('empty.sql')
+                }
+                defaults 'export'
+                """, config());
+        assertEquals(0, result.code(), result.err());
+        assertEquals(0, Files.size(root.resolve("empty.csv")));
+    }
+
+    @Test
     void importsAndExportsGeoPackageThroughIoxWkf() throws Exception {
         Path fixture = Path.of(ClassLoader.getSystemResource(
                 "fixtures/gpkg/attributes.gpkg").toURI());

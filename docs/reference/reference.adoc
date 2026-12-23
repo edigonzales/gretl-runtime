@@ -974,8 +974,7 @@ include::generated/task-csv2excel.adoc[]
 [[task-csvexport]]
 === CsvExport
 
-[.task-type]#`CsvExport`# schreibt eine Datenbanktabelle mit iox-wkf [.config-key]#`Db2Csv`# in eine
-CSV-Datei.
+[.task-type]#`CsvExport`# schreibt eine Tabelle oder ein Abfrageergebnis mit iox-wkf [.config-key]#`Db2Csv`# in eine CSV-Datei.
 
 [source,groovy]
 ----
@@ -991,8 +990,15 @@ task('export', CsvExport) {
 defaults 'export'
 ----
 
-[.config-key]#`attributes`# ist optional; [.config-key]#`firstLineIsHeader`# defaultet auf [.literal]#`true`#. Ergebnis
-ist [.dsl-method]#`file`#.
+Wähle genau eine Quelle. Bei [.config-key]#`tableName`# sind [.config-key]#`schemaName`# und
+[.config-key]#`attributes`# optional. Alternativ verweist [.config-key]#`sqlFile`# auf eine
+UTF-8-Datei mit einer einzelnen SELECT-Abfrage, etwa `sqlFile = file('query.sql')`.
+Ein abschliessendes Semikolon ist optional. Gib Schema und Spalten dann direkt
+in der Abfrage an und lasse `tableName`, `schemaName` und `attributes` weg.
+Verwende eindeutige Spaltennamen. [.config-key]#`firstLineIsHeader`# ist standardmässig
+[.literal]#`true`#. Ergebnis ist [.dsl-method]#`file`#.
+Bei einer leeren Ergebnismenge erzeugt der PostgreSQL-Export auch mit aktivierter
+Kopfzeile eine Datei mit null Bytes.
 
 .Ergebnisfelder
 [cols="2,5,1",options="header",role="gretl-task-results"]
