@@ -4,6 +4,12 @@ GRETL verwendet Gradle 9.9.1 mit Groovy DSL. Die Java-Toolchain ist JDK 25.
 Die Jobruntime verwendet Groovy 6.0.0. Für die VS-Code-Extension wird Node 22
 benötigt.
 
+Gradle fragt zuerst den Mirror `https://jars.sogeo.services/maven-all` ab,
+wenn `SOGEO_MAVEN_MIRROR_USERNAME` und `SOGEO_MAVEN_MIRROR_PASSWORD` als
+Gradle-Properties gesetzt sind. Lokal gehören sie in `~/.gradle/gradle.properties`.
+Die CI liest die gleichnamigen GitHub Secrets. Ohne Zugangsdaten oder bei
+fehlenden Artefakten nutzt Gradle die bisherigen öffentlichen Repositories.
+
 ```sh
 ./gradlew build
 ./gradlew installDist distZip distTar

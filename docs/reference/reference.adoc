@@ -39,10 +39,10 @@ Bibliotheken ihrer Taskarten. Maven und Gradle werden beim Scriptstart nicht
 benötigt. Der mitgelieferte Launcher [.code-fragment]#`bin/gretl`# ist ein Shellscript.
 
 Die Snapshot-Artefakte stehen im
-link:https://jars.interlis.guru/snapshots/ch/so/agi/gretl/gretl-dist/6.0.0-SNAPSHOT/[Snapshot-Verzeichnis].
+link:https://jars.sogeo.services/snapshots/ch/so/agi/gretl/gretl-dist/6.0.0-SNAPSHOT/[Snapshot-Verzeichnis].
 Für die Installation das ZIP mit dem Classifier [.config-key]#`bin`# oder das TAR.GZ mit dem
 Classifier [.code-fragment]#`bin-tar-gz`# herunterladen. Die
-link:https://jars.interlis.guru/snapshots/ch/so/agi/gretl/gretl-dist/6.0.0-SNAPSHOT/maven-metadata.xml[Maven-Metadaten]
+link:https://jars.sogeo.services/snapshots/ch/so/agi/gretl/gretl-dist/6.0.0-SNAPSHOT/maven-metadata.xml[Maven-Metadaten]
 benennen die timestamped Snapshot-Dateien. Ein Snapshot kann durch einen
 neueren Build ersetzt werden; für einen nachvollziehbaren Betrieb das
 konkrete Archiv und seine Prüfsummen aufbewahren.

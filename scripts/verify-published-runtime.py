@@ -124,7 +124,8 @@ defaults 'write'
     config = output / 'runtime.json'
     config.write_text(json.dumps(dict(schemaVersion=1, runtime=dict(
         workRoot=str(output / 'work'), reportRoot=str(output / 'reports')), secrets={}, taskConfig={})))
-    env = os.environ.copy()
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith('ORG_GRADLE_PROJECT_SOGEO_MAVEN_')}
     for name in ('JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS', 'CLASSPATH', 'GRETL_JAVA_OPTS',
                  'MAVEN_USERNAME', 'MAVEN_PASSWORD'):
         env.pop(name, None)

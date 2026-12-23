@@ -8,6 +8,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,6 +59,7 @@ class DownloadVerification(unittest.TestCase):
 import sys,json
 from pathlib import Path
 assert 'MAVEN_PASSWORD' not in __import__('os').environ
+assert not any(key.startswith('ORG_GRADLE_PROJECT_SOGEO_MAVEN_') for key in __import__('os').environ)
 if sys.argv[1]=='--version':print(VERSION)
 else:
  args=sys.argv;out=Path(args[args.index('--param')+1].split('=',1)[1]);out.write_text(RESULT)
@@ -77,6 +79,8 @@ else:
             self.qualify()
         return published.verify(self.repository, VERSION, SOURCE, self.root / 'smoke proof', self.checksums)
 
+    @patch.dict('os.environ', ORG_GRADLE_PROJECT_SOGEO_MAVEN_PASSWORD='publish',
+                ORG_GRADLE_PROJECT_SOGEO_MAVEN_MIRROR_PASSWORD='mirror')
     def test_timestamped_download_and_external_process(self):
         proof = self.verify()
         self.assertEqual('PASS', proof['status'])

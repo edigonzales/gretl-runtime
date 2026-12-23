@@ -8,6 +8,17 @@ allprojects {
     version = '6.0.0-SNAPSHOT'
 
     repositories {
+        def mirrorUsername = providers.gradleProperty('SOGEO_MAVEN_MIRROR_USERNAME').orNull
+        def mirrorPassword = providers.gradleProperty('SOGEO_MAVEN_MIRROR_PASSWORD').orNull
+        if (mirrorUsername && mirrorPassword) {
+            maven {
+                url = uri('https://jars.sogeo.services/maven-all')
+                credentials {
+                    username = mirrorUsername
+                    password = mirrorPassword
+                }
+            }
+        }
         mavenCentral()
         maven {
             url = uri('https://jars.interlis.ch')
@@ -65,11 +76,11 @@ configure(subprojects.findAll { !['gretl-vscode', 'gretl-integration-tests', 'gr
         repositories {
             maven {
                 name = 'snapshots'
-                url = uri('https://jars.interlis.guru/snapshots')
+                url = uri('https://jars.sogeo.services/snapshots')
                 mavenContent { snapshotsOnly() }
                 credentials {
-                    username = providers.environmentVariable('MAVEN_USERNAME').orNull
-                    password = providers.environmentVariable('MAVEN_PASSWORD').orNull
+                    username = providers.gradleProperty('SOGEO_MAVEN_USERNAME').orNull
+                    password = providers.gradleProperty('SOGEO_MAVEN_PASSWORD').orNull
                 }
             }
         }

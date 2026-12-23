@@ -33,6 +33,9 @@ jobs:
       - name: Test snapshot archive verification
         run: python3.12 -m unittest discover -s tests/publication
       - name: Qualify runtime, distribution and tools
+        env:
+          ORG_GRADLE_PROJECT_SOGEO_MAVEN_MIRROR_USERNAME: ${{ secrets.SOGEO_MAVEN_MIRROR_USERNAME }}
+          ORG_GRADLE_PROJECT_SOGEO_MAVEN_MIRROR_PASSWORD: ${{ secrets.SOGEO_MAVEN_MIRROR_PASSWORD }}
         run: ./gradlew fullCheck
       - name: Check documentation links
         run: ./gradlew docsCheck
@@ -74,11 +77,13 @@ jobs:
           path: ${{ runner.temp }}/gretl-verified-runtime
       - name: Publish qualified distribution and libraries
         env:
-          MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
-          MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
+          ORG_GRADLE_PROJECT_SOGEO_MAVEN_MIRROR_USERNAME: ${{ secrets.SOGEO_MAVEN_MIRROR_USERNAME }}
+          ORG_GRADLE_PROJECT_SOGEO_MAVEN_MIRROR_PASSWORD: ${{ secrets.SOGEO_MAVEN_MIRROR_PASSWORD }}
+          ORG_GRADLE_PROJECT_SOGEO_MAVEN_USERNAME: ${{ secrets.SOGEO_MAVEN_USERNAME }}
+          ORG_GRADLE_PROJECT_SOGEO_MAVEN_PASSWORD: ${{ secrets.SOGEO_MAVEN_PASSWORD }}
         run: |
-          if [[ -z "$MAVEN_USERNAME" || -z "$MAVEN_PASSWORD" ]]; then
-            echo "Configure MAVEN_USERNAME and MAVEN_PASSWORD before publishing." >&2
+          if [[ -z "$ORG_GRADLE_PROJECT_SOGEO_MAVEN_USERNAME" || -z "$ORG_GRADLE_PROJECT_SOGEO_MAVEN_PASSWORD" ]]; then
+            echo "Configure SOGEO_MAVEN_USERNAME and SOGEO_MAVEN_PASSWORD before publishing." >&2
             exit 2
           fi
           qualified="$RUNNER_TEMP/gretl-verified-runtime"
@@ -87,7 +92,7 @@ jobs:
       - name: Verify published archives and execute an external job
         run: |
           python3.12 scripts/verify-published-runtime.py \
-            --repository https://jars.interlis.guru/snapshots \
+            --repository https://jars.sogeo.services/snapshots \
             --version 6.0.0-SNAPSHOT --source "$GITHUB_SHA" \
             --checksums "$RUNNER_TEMP/gretl-verified-runtime/distribution.sha256" \
             --output "$RUNNER_TEMP/gretl-published-runtime"
