@@ -42,9 +42,10 @@ python3.12 scripts/check-doc-examples.py \
 
 Gradle veröffentlicht Bibliotheken und die beiden Distributionsarchive mit
 `maven-publish`. Mit `./gradlew publishToMavenLocal` lässt sich die lokale
-Publikation prüfen. Bei einem manuellen Workflow-Start auf `main`
-veröffentlicht CI die qualifizierten Archive unter
-`ch.so.agi.gretl:gretl-dist` und vergleicht die per HTTP geladenen
-Archivbytes mit ihren SHA-256-Werten.
+Publikation prüfen. Nach jedem Push auf `main` und bei einem manuellen
+Workflow-Start auf `main` veröffentlicht CI nach erfolgreicher Prüfung die
+Bibliotheken und die qualifizierten Distributionsarchive. CI lädt die Archive unter
+`ch.so.agi.gretl:gretl-dist` per HTTP herunter und prüft
+ihre SHA-256-Werte.
 
 Weitere Befehle stehen in der [Testanleitung](testing.md).
